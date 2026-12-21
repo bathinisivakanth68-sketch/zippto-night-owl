@@ -23,7 +23,7 @@ for col, label in [("city","City"), ("hour_band","Hour band (IST)"), ("week","We
 if f.empty:
     st.info("No orders match these filters."); st.stop()
 for c, (k, v) in zip(st.columns(6), kpis(f).items()):
-    c.metric(k, f"{v:,.0f}" if v > 1000 else f"{v:,.1f}")
+       c.metric(k, f"{v/1e7:,.2f} Cr" if v >= 1e7 else f"{v:,.0f}" if v > 1000 else f"{v:,.1f}")
 st.caption("Refunds are netted into the original order. Margin includes the night store cost. Experiment groups were assigned on 28 Sep (week 9). "
            "On-time uses the promise on each order: 15 min at night, 10 min otherwise.")
 weekly = table(f, "week").set_index("week")
