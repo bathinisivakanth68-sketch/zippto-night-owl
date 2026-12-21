@@ -31,3 +31,18 @@ users = pd.read_csv("data_clean/customers.csv.gz")
 users["night_orders"] = users.customer_id.map(per).fillna(0)
 q12 = users.groupby("experiment_group").night_orders.mean()
 print("Q12 night orders per assigned user:\n", q12.round(4), "\nlift %:", round(100 * (q12.free_delivery / q12.control - 1), 2))
+
+# M2 margin build-up per order since launch: GMV -> net revenue -> costs -> contribution margin
+b = p.assign(goods_22pct=0.22 * (p.gmv - p.discount))
+b["net_revenue_cs"] = b.goods_22pct + b.delivery_fee
+b["margin"] = b.net_revenue_cs - b.rider_cost - b.packaging
+b["night_store_cost"] = 0.0
+b.loc[b.night == 1, "night_store_cost"] = store_cost.sum() / len(night)
+steps = ["gmv", "discount", "goods_22pct", "delivery_fee", "net_revenue_cs", "rider_cost", "packaging", "night_store_cost", "margin"]
+by_band = b.groupby("hour_band")[steps].mean()
+by_band["margin"] -= by_band.night_store_cost
+print("M2 build-up by hour band:\n", by_band.T.round(2).to_string())
+by_city = b[b.night == 1].groupby("city")[steps].mean()
+by_city["night_store_cost"] = store_cost / night.groupby("city").size()
+by_city["margin"] -= by_city.night_store_cost
+print("M2 night build-up by city:\n", by_city.T.round(2).to_string())
