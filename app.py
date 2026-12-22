@@ -5,11 +5,12 @@ st.set_page_config(page_title="Zippto Night Owl", layout="wide")
 @st.cache_data
 def load():
     o = pd.read_csv("data_clean/orders_clean.csv.gz", parse_dates=["date"])
+    o.loc[o.delivered == 1, "cm"] += 0.22 * o.refund   # margin follows the cost sheet formula
     return o
 
 def kpis(x):
     d = x[x.delivered == 1]; per = d.groupby("customer_id").size(); n = max(len(d), 1)
-    return {"Orders": len(d), "Net GMV (Rs)": d.net_gmv.sum(), "AOV (Rs)": d.net_gmv.sum()/n,
+    return {"Orders": len(d), "Net GMV (Rs)": d.net_gmv.sum(), "AOV (Rs)": d.gmv.sum()/n,
             "Margin / order (Rs)": d.cm.sum()/n, "Repeat rate %": 100*(per >= 2).mean() if len(per) else 0,
             "On-time %": 100*d.on_time.mean() if len(d) else 0}
 
